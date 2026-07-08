@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Irongate Group — BI Suite · Dec 2025</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  /* ─── TOKENS ─────────────────────────────────────────── */
+  :root {
+    --bg:        #f0ece4;
+    --bg-card:   #ffffff;
+    --bg-row:    #faf8f4;
+    --bg-header: #1c1a17;
+    --bg-tag:    #ede7db;
+    --border:    #ddd5c4;
+    --border2:   #c8bba4;
+    --text1:     #1c1a17;
+    --text2:     #4a4438;
+    --text3:     #8a7f6e;
+    --coffee:    #6b4c2a;
+    --caramel:   #a0682a;
+    --sand:      #c8a46e;
+    --sand-lt:   #e8d8be;
+    --green:     #3d7a50;
+    --teal:      #2e7090;
+    --violet:    #6a5090;
+    --danger:    #b83a42;
+    --warn:      #a86820;
+    --ok:        #3d7a50;
+    --info:      #2e7090;
+    --danger-bg: rgba(184,58,66,.07);
+    --warn-bg:   rgba(168,104,32,.07);
+    --ok-bg:     rgba(61,122,80,.07);
+    --info-bg:   rgba(46,112,144,.07);
+    --r: 7px; --rl: 10px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ─── PAGE SHELL: center a letter-width card ─────────── */
+  body {
+    background: #d8cfc4;
+    font-family: 'Segoe UI', 'SF Pro Text', system-ui, sans-serif;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--text1);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 28px 16px 48px;
+  }
+
+  /* 8.5 × 11 in @ 96 dpi = 816 × 1056 px */
+  .letter-wrap {
+    width: 816px;
+    background: var(--bg);
+    box-shadow: 0 6px 32px rgba(0,0,0,.18), 0 1px 4px rgba(0,0,0,.10);
+    border-radius: 4px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 860px) {
+    body { padding: 0; background: var(--bg); }
+    .letter-wrap { width: 100%; box-shadow: none; border-radius: 0; }
+  }
+
+  @media print {
+    body { background: white; padding: 0; display: block; }
+    .letter-wrap { width: 100%; box-shadow: none; border-radius: 0; }
+    @page { size: letter; margin: 12mm; }
+  }
+
+  /* ─── HEADER ──────────────────────────────────────────── */
+  .suite-header {
+    background: var(--bg-header);
+    padding: 22px 28px 20px;
+    display: flex; align-items: flex-start;
+    justify-content: space-between; gap: 20px;
+  }
+  .suite-logo { display: flex; flex-direction: column; gap: 4px; }
+  .suite-title { font-size: 19px; font-weight: 700; color: #f5ede0; letter-spacing: -.3px; line-height: 1.2; }
+  .suite-sub   { font-size: 11px; color: #7a6e5e; }
+  .suite-meta  { display: flex; gap: 8px; align-items: center; flex-shrink: 0; padding-top: 2px; }
+  .suite-tag   { font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 20px; white-space: nowrap; }
+  .tag-sand  { background: rgba(200,164,110,.2); color: var(--sand);  border: 1px solid rgba(200,164,110,.35); }
+  .tag-alert { background: rgba(184,58,66,.18);  color: #d07070;      border: 1px solid rgba(184,58,66,.3); }
+
+  /* ─── REPORT NAV ──────────────────────────────────────── */
+  .report-nav {
+    background: #fff; border-bottom: 2px solid var(--border);
+    display: flex; overflow-x: auto;
+  }
+  .rn-btn {
+    padding: 12px 20px; font-size: 12px; font-weight: 600;
+    color: var(--text3); border: none; background: transparent;
+    border-bottom: 3px solid transparent; margin-bottom: -2px;
+    white-space: nowrap; cursor: pointer; transition: all .18s;
+  }
+  .rn-btn.active { color: var(--caramel); border-bottom-color: var(--caramel); }
+  .rn-btn:hover:not(.active) { color: var(--text2); background: var(--bg-row); }
+
+  .report { display: none; }
+  .report.active { display: block; }
+
+  /* ─── PAGE TABS ───────────────────────────────────────── */
+  .page-nav {
+    display: flex; gap: 6px; padding: 12px 24px;
+    background: #fff; border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .pn-btn {
+    font-size: 11px; font-weight: 600; padding: 5px 14px;
+    border-radius: 20px; border: 1.5px solid var(--border2);
+    background: #fff; color: var(--text2);
+    cursor: pointer; transition: all .15s; white-space: nowrap;
+  }
+  .pn-btn.active { background: var(--coffee); color: #fff; border-color: var(--coffee); }
+  .pn-btn:hover:not(.active) { background: var(--bg-tag); color: var(--text1); }
+
+  .page { display: none; padding: 20px 24px 28px; }
+  .page.active { display: block; }
+
+  /* ─── KPI GRID ────────────────────────────────────────── */
+  .kgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px; margin-bottom: 16px;
+  }
+  .kpi {
+    background: var(--bg-card); border: 1.5px solid var(--border);
+    border-radius: var(--rl); padding: 13px 15px; position: relative;
+    transition: box-shadow .18s, transform .18s;
+  }
+  .kpi:hover { box-shadow: 0 4px 12px rgba(107,76,42,.1); transform: translateY(-1px); }
+  .kpi-label {
+    font-size: 9.5px; color: var(--text3); font-weight: 700;
+    text-transform: uppercase; letter-spacing: .7px; margin-bottom: 5px;
+  }
+  .kpi-value {
+    font-size: 20px; font-weight: 700; color: var(--text1);
+    letter-spacing: -.3px; line-height: 1.15;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .kpi-sub { font-size: 10px; color: var(--text3); margin-top: 3px; line-height: 1.4; }
+  .kpi-badge {
+    position: absolute; top: 10px; right: 10px;
+    font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 20px;
+  }
+  .kpi::after { content:''; display:block; height:3px; border-radius:2px; margin-top:10px; background: var(--border); }
+  .kpi.k-gold::after { background: linear-gradient(90deg, var(--caramel), var(--sand)); }
+  .kpi.k-ok::after   { background: linear-gradient(90deg, var(--green), #80c898); }
+  .kpi.k-neg::after  { background: var(--border); }
+  .kpi.k-warn::after { background: linear-gradient(90deg, var(--warn), #d4a050); width: 70%; }
+  .kpi.k-neg  .kpi-value { color: var(--danger); }
+  .kpi.k-warn .kpi-value { color: var(--warn); }
+  .kpi.k-ok   .kpi-value { color: var(--ok); }
+  .kpi.k-gold .kpi-value { color: var(--caramel); }
+
+  .bd { background: var(--danger-bg); color: var(--danger); border: 1px solid rgba(184,58,66,.2); }
+  .bw { background: var(--warn-bg);   color: var(--warn);   border: 1px solid rgba(168,104,32,.2); }
+  .bg { background: var(--ok-bg);     color: var(--ok);     border: 1px solid rgba(61,122,80,.2); }
+  .bi { background: var(--info-bg);   color: var(--info);   border: 1px solid rgba(46,112,144,.2); }
+  .bs { background: rgba(160,104,42,.1); color: var(--caramel); border: 1px solid rgba(160,104,42,.25); }
+
+  /* ─── LAYOUT GRIDS ────────────────────────────────────── */
+  .g2 { display: grid; grid-template-columns: 1fr 1fr;     gap: 12px; margin-bottom: 12px; }
+  .g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+
+  /* ─── CARD ────────────────────────────────────────────── */
+  .card {
+    background: var(--bg-card); border: 1.5px solid var(--border);
+    border-radius: var(--rl); padding: 14px 16px; margin-bottom: 12px;
+  }
+  .card:last-child { margin-bottom: 0; }
+  .card-title {
+    font-size: 10px; font-weight: 700; color: var(--coffee);
+    text-transform: uppercase; letter-spacing: .7px;
+    padding-bottom: 8px; margin-bottom: 10px;
+    border-bottom: 1.5px solid var(--border);
+  }
+  .sec-title {
+    font-size: 10px; font-weight: 700; color: var(--text3);
+    text-transform: uppercase; letter-spacing: .8px;
+    margin: 14px 0 8px; padding-bottom: 5px;
+    border-bottom: 1.5px solid var(--border2);
+  }
+
+  /* ─── CHART BOXES ─────────────────────────────────────── */
+  .chart-box { position: relative; }
+  /* All chart heights unified */
+  .chart-box canvas { display: block; }
+
+  /* ─── HORIZONTAL BAR ROWS ─────────────────────────────── */
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .bar-lbl {
+    font-size: 11px; color: var(--text2);
+    min-width: 124px; max-width: 124px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bar-track { flex: 1; height: 6px; background: var(--bg-tag); border-radius: 3px; overflow: hidden; }
+  .bar-fill  { height: 100%; border-radius: 3px; }
+  .bar-val   { font-size: 11px; font-weight: 700; color: var(--text1); min-width: 56px; text-align: right; }
+  .bar-divider { border-top: 1px solid var(--border); margin: 7px 0; padding-top: 7px; }
+
+  /* ─── KEY-VALUE ROWS ──────────────────────────────────── */
+  .mc {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 12px;
+  }
+  .mc:last-child { border-bottom: none; }
+  .ml { color: var(--text2); padding-right: 8px; }
+  .mv { font-weight: 700; color: var(--text1); white-space: nowrap; }
+  .mv.neg  { color: var(--danger); }
+  .mv.pos  { color: var(--ok); }
+  .mv.gold { color: var(--caramel); }
+
+  /* ─── DATA TABLE ──────────────────────────────────────── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  th {
+    font-size: 9.5px; font-weight: 700; color: var(--text3);
+    padding: 7px 9px; border-bottom: 2px solid var(--border2);
+    text-align: left; text-transform: uppercase; letter-spacing: .5px;
+    background: var(--bg-row); white-space: nowrap;
+  }
+  td { padding: 7px 9px; border-bottom: 1px solid var(--border); color: var(--text1); }
+  tr:last-child td { border-bottom: none; }
+  tr.tr-total td {
+    font-weight: 700; background: var(--bg-tag);
+    color: var(--coffee); border-top: 2px solid var(--border2);
+  }
+  .dr { text-align: right; }
+  td.neg  { color: var(--danger); font-weight: 700; }
+  td.pos  { color: var(--ok);     font-weight: 700; }
+  td.gold { color: var(--caramel); font-weight: 700; }
+  tr:hover td { background: var(--bg-row); }
+
+  /* ─── GAUGE BARS ──────────────────────────────────────── */
+  .gauge-item { margin-bottom: 9px; }
+  .gauge-hdr  { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .gauge-name { font-size: 11px; color: var(--text2); }
+  .gauge-pct  { font-size: 11px; font-weight: 700; color: var(--text1); }
+  .gauge-track { height: 6px; background: var(--bg-tag); border-radius: 3px; overflow: hidden; }
+  .gauge-fill  { height: 100%; border-radius: 3px; }
+
+  /* ─── ALERTS ──────────────────────────────────────────── */
+  .alert {
+    display: flex; gap: 10px; padding: 11px 14px;
+    border-radius: var(--r); border-left: 4px solid;
+    font-size: 11.5px; line-height: 1.55; margin-bottom: 8px;
+  }
+  .alert strong { display: block; margin-bottom: 2px; font-size: 12px; }
+  .alert-d { background: var(--danger-bg); border-color: var(--danger); color: #601820; }
+  .alert-w { background: var(--warn-bg);   border-color: var(--warn);   color: #503010; }
+  .alert-i { background: var(--info-bg);   border-color: var(--info);   color: #103040; }
+  .alert-g { background: var(--ok-bg);     border-color: var(--ok);     color: #0e3018; }
+  .alert-icon { font-size: 13px; flex-shrink: 0; }
+
+  /* ─── PILL ────────────────────────────────────────────── */
+  .pill { display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+
+  /* ─── RATIO CARD ──────────────────────────────────────── */
+  .ratio-card { text-align: center; padding: 14px 8px; }
+  .ratio-value { font-size: 28px; font-weight: 800; letter-spacing: -1px; margin-bottom: 4px; }
+  .ratio-label { font-size: 10px; color: var(--text2); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .ratio-bench { font-size: 10px; color: var(--text3); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="letter-wrap">
+
+<!-- ═══ SUITE HEADER ═══════════════════════════════════════════════════════ -->
+<div class="suite-header">
+  <div class="suite-logo">
+      <div class="suite-title">Irongate Group · Costa Palmas</div>
+      <div class="suite-sub">IG · JKG · Audet · Thurso · Quincy · Estero · DLR · OPBC</div>
+  </div>
+  <div class="suite-meta">
+    <span class="suite-tag tag-sand">Dec 2025</span>
+    <span class="suite-tag tag-alert">Net Loss −$488M (DLR)</span>
+  </div>
+</div>
+
+<!-- ═══ REPORT SWITCHER ════════════════════════════════════════════════════ -->
+<div class="report-nav">
+  <button class="rn-btn active" onclick="switchReport('bs', this)">⬡ Balance Sheet</button>
+  <button class="rn-btn" onclick="switchReport('ops', this)">◈ Operations P&L</button>
+  <button class="rn-btn" onclick="switchReport('dlr', this)">◆ DLR Consolidated P&L</button>
+</div>
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     REPORT 1 — BALANCE SHEET
+     ══════════════════════════════════════════════════════════════════════ -->
+<div class="report active" id="rep-bs">
+  <div class="page-nav">
+    <button class="pn-btn active" onclick="switchPage('bs','ov',this)">Overview</button>
+    <button class="pn-btn" onclick="switchPage('bs','assets',this)">Assets</button>
+    <button class="pn-btn" onclick="switchPage('bs','liab',this)">Liabilities & Equity</button>
+    <button class="pn-btn" onclick="switchPage('bs','ratios',this)">Financial Ratios</button>
+    <button class="pn-btn" onclick="switchPage('bs','alerts',this)">Alerts & Risk</button>
+  </div>
+
+  <!-- BS: OVERVIEW -->
+  <div class="page active" id="bs-ov">
+    <div class="kgrid">
+      <div class="kpi k-gold"><div class="kpi-label">Total Assets</div><div class="kpi-value">$18.6B</div><div class="kpi-sub">USD · millions</div><span class="kpi-badge bs">Total</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Total Liabilities</div><div class="kpi-value">$12.9B</div><div class="kpi-sub">Current + LT</div><span class="kpi-badge bw">Monitor</span></div>
+      <div class="kpi k-ok"><div class="kpi-label">Net Equity</div><div class="kpi-value">$5.6B</div><div class="kpi-sub">Total shareholders' equity</div><span class="kpi-badge bg">Positive</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Net Income</div><div class="kpi-value">−$883M</div><div class="kpi-sub">FY2025 loss</div><span class="kpi-badge bd">Deficit</span></div>
+      <div class="kpi k-ok"><div class="kpi-label">Current Assets</div><div class="kpi-value">$3.0B</div><div class="kpi-sub">Immediate liquidity</div><span class="kpi-badge bg">OK</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Current Liabilities</div><div class="kpi-value">$11.1B</div><div class="kpi-sub">Short-term obligations</div><span class="kpi-badge bd">Critical</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Balance Structure — Waterfall</div>
+      <div class="chart-box" style="height:165px"><canvas id="bs-wf"></canvas></div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Asset Composition</div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Current Assets</span><span class="gauge-pct" style="color:var(--accent4)">16.4%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:16.4%;background:var(--accent4)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Fixed Assets</span><span class="gauge-pct" style="color:var(--accent3)">13.7%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:13.7%;background:var(--accent3)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Intercompany Investments</span><span class="gauge-pct" style="color:var(--accent5)">19.4%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:19.4%;background:var(--accent5)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">WIP (Construction-in-Progress)</span><span class="gauge-pct" style="color:var(--accent1)">42.9%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:42.9%;background:var(--accent1)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Deferred Tax (LT)</span><span class="gauge-pct" style="color:var(--text3)">8.0%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:8%;background:var(--text3)"></div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Liability Composition</div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Advance Deposits (Deferred Rev.)</span><span class="gauge-pct" style="color:var(--accent1)">46.4%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:46.4%;background:var(--accent1)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Accounts Payable</span><span class="gauge-pct" style="color:var(--danger)">17.7%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:17.7%;background:var(--danger)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Investment Results IC</span><span class="gauge-pct" style="color:var(--accent2)">9.2%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:9.2%;background:var(--accent2)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Security Deposits</span><span class="gauge-pct" style="color:var(--accent5)">5.8%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:5.8%;background:var(--accent5)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Note Payable (LT Debt)</span><span class="gauge-pct" style="color:var(--accent4)">14.2%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:14.2%;background:var(--accent4)"></div></div></div>
+      </div>
+    </div>
+
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Equity & Reserves</div>
+        <div class="mc"><span class="ml">Contributed Capital</span><span class="mv gold">$7,637M</span></div>
+        <div class="mc"><span class="ml">Capital Premium</span><span class="mv">$318M</span></div>
+        <div class="mc"><span class="ml">Legal Reserve</span><span class="mv">$6M</span></div>
+        <div class="mc"><span class="ml">Retained Earnings</span><span class="mv neg">−$1,456M</span></div>
+        <div class="mc"><span class="ml">Net Income 2025</span><span class="mv neg">−$883M</span></div>
+        <div class="mc" style="border-top:1px solid var(--border2);margin-top:4px;padding-top:8px"><span class="ml" style="font-weight:700;color:var(--sand2)">Total Net Equity</span><span class="mv gold">$5,621M</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cash Concentration by Bank</div>
+        <div class="bar-row"><span class="bar-lbl">JP Morgan (USD)</span><div class="bar-track"><div class="bar-fill" style="width:75%;background:var(--accent1)"></div></div><span class="bar-val">$411M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Huntington (USD)</span><div class="bar-track"><div class="bar-fill" style="width:7.6%;background:var(--accent4)"></div></div><span class="bar-val">$42M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Sabadell (USD)</span><div class="bar-track"><div class="bar-fill" style="width:7.4%;background:var(--accent3)"></div></div><span class="bar-val">$41M</span></div>
+        <div class="bar-row"><span class="bar-lbl">JPM Investments</span><div class="bar-track"><div class="bar-fill" style="width:6.9%;background:var(--accent5)"></div></div><span class="bar-val">$38M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Banorte (MXN+USD)</span><div class="bar-track"><div class="bar-fill" style="width:3%;background:var(--accent2)"></div></div><span class="bar-val">$16M</span></div>
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--warn)">⚠ JP Morgan = 74.8% of total cash — high counterparty concentration</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BS: ASSETS -->
+  <div class="page" id="bs-assets">
+    <div class="kgrid">
+      <div class="kpi k-gold"><div class="kpi-label">Cash & Banks</div><div class="kpi-value">$549M</div><div class="kpi-sub">18.1% of current assets</div><span class="kpi-badge bg">Liquid</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">Accounts Receivable</div><div class="kpi-value">$1,987M</div><div class="kpi-sub">65.4% current assets</div><span class="kpi-badge bw">Concentrated</span></div>
+      <div class="kpi k-gold"><div class="kpi-label">Net Fixed Assets</div><div class="kpi-value">$2,533M</div><div class="kpi-sub">13.7% total assets</div><span class="kpi-badge bi">RE & Infra</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">WIP — Construction</div><div class="kpi-value">$7,931M</div><div class="kpi-sub">42.9% total assets</div><span class="kpi-badge bw">In Development</span></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Fixed Assets Breakdown (Net)</div>
+        <div class="bar-row"><span class="bar-lbl">Land</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent1)"></div></div><span class="bar-val">$1,399M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Buildings (net)</span><div class="bar-track"><div class="bar-fill" style="width:52.9%;background:var(--accent4)"></div></div><span class="bar-val">$740M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Land Improvements</span><div class="bar-track"><div class="bar-fill" style="width:21.2%;background:var(--accent3)"></div></div><span class="bar-val">$296M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Furniture & Equipment</span><div class="bar-track"><div class="bar-fill" style="width:3.5%;background:var(--accent5)"></div></div><span class="bar-val">$49M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Transportation</span><div class="bar-track"><div class="bar-fill" style="width:1.6%;background:var(--accent2)"></div></div><span class="bar-val">$22M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Machinery</span><div class="bar-track"><div class="bar-fill" style="width:1.1%;background:var(--text3)"></div></div><span class="bar-val">$15M</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">WIP — In-Progress Breakdown ($7.93B)</div>
+        <div class="bar-row"><span class="bar-lbl">Vertical Construction</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent1)"></div></div><span class="bar-val">$4,067M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Land Development</span><div class="bar-track"><div class="bar-fill" style="width:93.8%;background:var(--accent2)"></div></div><span class="bar-val">$3,814M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Furniture & Décor</span><div class="bar-track"><div class="bar-fill" style="width:39.6%;background:var(--accent5)"></div></div><span class="bar-val">$1,609M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Architecture & Engineering</span><div class="bar-track"><div class="bar-fill" style="width:23.9%;background:var(--accent4)"></div></div><span class="bar-val">$972M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Permits & Licenses</span><div class="bar-track"><div class="bar-fill" style="width:12%;background:var(--accent3)"></div></div><span class="bar-val">$488M</span></div>
+        <div class="bar-row bar-divider"><span class="bar-lbl" style="color:var(--danger)">Recognized Cost (−)</span><div class="bar-track"><div class="bar-fill" style="width:75.3%;background:var(--danger)"></div></div><span class="bar-val" style="color:var(--danger)">−$3,062M</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top Intercompany Investments</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Subsidiary</th><th class="dr">Balance (USD)</th><th class="dr">% of Total</th></tr></thead>
+          <tbody>
+            <tr><td>FIDE3437</td><td class="dr gold">$1,077.6M</td><td class="dr">30.1%</td></tr>
+            <tr><td>ADC SA de CV</td><td class="dr gold">$702.9M</td><td class="dr">19.7%</td></tr>
+            <tr><td>FIDE11244</td><td class="dr">$513.9M</td><td class="dr">14.4%</td></tr>
+            <tr><td>OPBC S de RL</td><td class="dr">$499.7M</td><td class="dr">14.0%</td></tr>
+            <tr><td>East Cape Lending LLC</td><td class="dr">$201.6M</td><td class="dr">5.6%</td></tr>
+            <tr><td>FIDE069</td><td class="dr">$285.8M</td><td class="dr">8.0%</td></tr>
+            <tr class="tr-total"><td>Total Investments</td><td class="dr">$3,576.7M</td><td class="dr">100%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- BS: LIABILITIES -->
+  <div class="page" id="bs-liab">
+    <div class="kgrid">
+      <div class="kpi k-gold"><div class="kpi-label">Client Advance Deposits</div><div class="kpi-value">$5,978M</div><div class="kpi-sub">Pre-collected future revenue</div><span class="kpi-badge bi">Positive Liability</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Accounts Payable</div><div class="kpi-value">$2,290M</div><div class="kpi-sub">Vendors + Intercompany</div><span class="kpi-badge bw">High</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">LT Note Payable</div><div class="kpi-value">$1,836M</div><div class="kpi-sub">Non-current debt</div><span class="kpi-badge bw">Monitor</span></div>
+      <div class="kpi"><div class="kpi-label">Deferred & Taxes</div><div class="kpi-value">$68M</div><div class="kpi-sub">IVA + Income tax payable</div><span class="kpi-badge bg">Normal</span></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Current Liabilities — Concentration</div>
+        <div class="bar-row"><span class="bar-lbl">Advance Deposits (Deferred)</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent1)"></div></div><span class="bar-val">$5,978M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Accounts Payable</span><div class="bar-track"><div class="bar-fill" style="width:38.3%;background:var(--danger)"></div></div><span class="bar-val">$2,290M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Investment Results IC</span><div class="bar-track"><div class="bar-fill" style="width:19.9%;background:var(--accent2)"></div></div><span class="bar-val">$1,188M</span></div>
+        <div class="bar-row"><span class="bar-lbl">WIP to Recognize</span><div class="bar-track"><div class="bar-fill" style="width:13.4%;background:var(--accent5)"></div></div><span class="bar-val">$802M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Security Deposits</span><div class="bar-track"><div class="bar-fill" style="width:12.5%;background:var(--accent4)"></div></div><span class="bar-val">$747M</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">AP Detail — Intercompany Risk</div>
+        <div class="mc"><span class="ml">External Vendors</span><span class="mv">$141.9M</span></div>
+        <div class="mc"><span class="ml">Intercompany AP</span><span class="mv" style="color:var(--warn)">$1,377.7M</span></div>
+        <div class="mc"><span class="ml">Various Creditors</span><span class="mv">$83.2M</span></div>
+        <div class="mc"><span class="ml">Various Creditors IC</span><span class="mv" style="color:var(--warn)">$687.2M</span></div>
+        <div class="mc"><span class="ml">Accrued Expenses & Payroll</span><span class="mv">$6.9M</span></div>
+        <div class="mc" style="border-top:1px solid var(--border2);margin-top:4px;padding-top:8px">
+          <span class="ml" style="font-weight:700">Intercompany % of Total AP</span>
+          <span class="mv" style="color:var(--warn);font-size:14px">72.4%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BS: RATIOS -->
+  <div class="page" id="bs-ratios">
+    <div class="sec-title">Liquidity Ratios</div>
+    <div class="g3" style="margin-bottom:18px">
+      <div class="card ratio-card"><div class="ratio-value" style="color:var(--danger)">0.27x</div><div class="ratio-label">Current Ratio</div><div class="ratio-bench">Benchmark: &gt; 1.0x · Critical</div></div>
+      <div class="card ratio-card"><div class="ratio-value" style="color:var(--danger)">0.14x</div><div class="ratio-label">Quick Ratio</div><div class="ratio-bench">(Cash+AR) / CL · Far below min</div></div>
+      <div class="card ratio-card"><div class="ratio-value" style="color:var(--warn)">0.05x</div><div class="ratio-label">Cash Ratio</div><div class="ratio-bench">Cash only vs current liabilities</div></div>
+    </div>
+    <div class="sec-title">Solvency Ratios</div>
+    <div class="g3" style="margin-bottom:18px">
+      <div class="card ratio-card"><div class="ratio-value" style="color:var(--warn)">2.30x</div><div class="ratio-label">Debt-to-Equity</div><div class="ratio-bench">Elevated leverage</div></div>
+      <div class="card ratio-card"><div class="ratio-value" style="color:var(--ok)">30.3%</div><div class="ratio-label">Equity Ratio</div><div class="ratio-bench">Solid for real estate sector</div></div>
+      <div class="card ratio-card"><div class="ratio-value" style="color:var(--warn)">69.7%</div><div class="ratio-label">Debt Ratio</div><div class="ratio-bench">Sector benchmark: 60–65%</div></div>
+    </div>
+    <div class="sec-title">Activity & Quality Indicators</div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Intercompany Exposure</div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">IC Receivables / Total Assets</span><span class="gauge-pct" style="color:var(--warn)">27.3%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:27.3%;background:var(--warn)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">IC Payables / Total Liabilities</span><span class="gauge-pct" style="color:var(--accent2)">16.0%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:16%;background:var(--accent2)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">IC Investments / Total Assets</span><span class="gauge-pct" style="color:var(--accent5)">19.4%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:19.4%;background:var(--accent5)"></div></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Asset Quality</div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Liquid Operating Assets</span><span class="gauge-pct" style="color:var(--accent3)">2.9%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:2.9%;background:var(--accent3)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Fixed Assets (Real Estate)</span><span class="gauge-pct" style="color:var(--accent4)">13.7%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:13.7%;background:var(--accent4)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">WIP (Committed, Illiquid)</span><span class="gauge-pct" style="color:var(--accent1)">42.9%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:42.9%;background:var(--accent1)"></div></div></div>
+        <div class="gauge-item"><div class="gauge-hdr"><span class="gauge-name">Deferred Tax (Non-Liquid)</span><span class="gauge-pct" style="color:var(--text3)">8.0%</span></div><div class="gauge-track"><div class="gauge-fill" style="width:8%;background:var(--text3)"></div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BS: ALERTS -->
+  <div class="page" id="bs-alerts">
+    <div class="alert alert-d"><span class="alert-icon">●</span><div><strong>Current Ratio 0.27x:</strong> Current liabilities ($11.1B) are 3.6× current assets ($3.0B). However, $5.98B of current liabilities are client advance deposits — pre-collected revenue already in the bank. Adjusted ratio without deposits: ~0.74x — still below 1.0x, but contextually more reasonable for a real estate developer model.</div></div>
+    <div class="alert alert-d"><span class="alert-icon">●</span><div><strong>Accumulated Net Loss $2.34B:</strong> Net income −$883M plus retained deficit of −$1,456M = $2.34B cumulative loss, fully offset by contributed capital of $7.96B. Company is NOT insolvent, but trend must reverse.</div></div>
+    <div class="alert alert-w"><span class="alert-icon">◆</span><div><strong>JP Morgan Cash Concentration 74.8%:</strong> $411M of $549M total cash sits in JP Morgan accounts. High single-bank counterparty risk. Recommend distributing across at least 3–4 institutions with defined caps per bank.</div></div>
+    <div class="alert alert-w"><span class="alert-icon">◆</span><div><strong>72.4% of Accounts Payable is Intercompany:</strong> $2.06B of $2.29B total AP flows to related entities. This may reflect centralized treasury management, but requires transfer pricing documentation and audit trail validation.</div></div>
+    <div class="alert alert-w"><span class="alert-icon">◆</span><div><strong>WIP = 42.9% of Total Assets ($7.93B):</strong> This is a highly illiquid asset class. Requires close monitoring of construction progress vs. budget, milestone completion rates, and projected delivery timelines per project.</div></div>
+    <div class="alert alert-i"><span class="alert-icon">◈</span><div><strong>Positive Signal — Client Deposits $5.98B:</strong> Advance deposits reflect strong commercial demand. This is a contractual liability but represents confirmed future revenue already collected. A healthy sign for the commercial pipeline.</div></div>
+    <div class="alert alert-i"><span class="alert-icon">◈</span><div><strong>Net Equity Positive at $5.6B:</strong> Despite accumulated losses, $7.96B in contributed capital keeps the company solvent. Equity ratio of 30.3% is appropriate for a capital-intensive real estate developer.</div></div>
+    <div class="card" style="margin-top:4px">
+      <div class="card-title">Executive Action Items</div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Priority</th><th>Area</th><th>Recommended Action</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill bd">Critical</span></td><td>Liquidity</td><td>Map advance deposit schedule vs. WIP delivery milestones — validate revenue recognition timeline</td></tr>
+          <tr><td><span class="pill bd">Critical</span></td><td>P&L</td><td>Investigate root cause of −$883M net loss: overhead allocation, subsidiary losses, non-cash items</td></tr>
+          <tr><td><span class="pill bw">Medium</span></td><td>Treasury</td><td>Diversify bank concentration; review USD/MXN FX hedge strategy for operational expenses</td></tr>
+          <tr><td><span class="pill bw">Medium</span></td><td>Intercompany</td><td>Audit IC receivables ($1.6B) — confirm collectability and supporting agreements</td></tr>
+          <tr><td><span class="pill bg">Low</span></td><td>Capital</td><td>Evaluate legal reserve vs. capital premium structure to optimize equity presentation</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div><!-- /rep-bs -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     REPORT 2 — OPERATIONS P&L (762)
+     ══════════════════════════════════════════════════════════════════════ -->
+<div class="report" id="rep-ops">
+  <div class="page-nav">
+    <button class="pn-btn active" onclick="switchPage('ops','ov',this)">P&L Summary</button>
+    <button class="pn-btn" onclick="switchPage('ops','rev',this)">Revenue</button>
+    <button class="pn-btn" onclick="switchPage('ops','cost',this)">Costs & Overheads</button>
+    <button class="pn-btn" onclick="switchPage('ops','bu',this)">By Business Unit</button>
+    <button class="pn-btn" onclick="switchPage('ops','alerts',this)">Alerts</button>
+  </div>
+
+  <!-- OPS: OVERVIEW -->
+  <div class="page active" id="ops-ov">
+    <div class="kgrid">
+      <div class="kpi k-gold"><div class="kpi-label">Gross Revenue</div><div class="kpi-value">$37.6M</div><div class="kpi-sub">Before returns</div><span class="kpi-badge bs">Operational</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Net Sales</div><div class="kpi-value">−$17.5M</div><div class="kpi-sub">−$55M returns impact</div><span class="kpi-badge bd">Alert</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">Cost of Sales</div><div class="kpi-value">$13.1M</div><div class="kpi-sub">34.8% of gross revenue</div><span class="kpi-badge bw">COGS</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Overheads</div><div class="kpi-value">$61.4M</div><div class="kpi-sub">163% of gross revenue</div><span class="kpi-badge bd">Critical</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Operating Profit</div><div class="kpi-value">−$92.0M</div><div class="kpi-sub">Operating loss</div><span class="kpi-badge bd">Loss</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Net Income</div><div class="kpi-value">−$95.2M</div><div class="kpi-sub">Total net loss</div><span class="kpi-badge bd">Deficit</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">P&L Waterfall — Value Destruction Path (USD Millions)</div>
+      <div class="chart-box" style="height:165px"><canvas id="ops-wf"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Gross Revenue Mix — $37.6M</div>
+        <div class="bar-row"><span class="bar-lbl">Food & Beverage</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent1)"></div></div><span class="bar-val">$17.5M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Sports & Activities</span><div class="bar-track"><div class="bar-fill" style="width:48.5%;background:var(--accent3)"></div></div><span class="bar-val">$8.5M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Retail</span><div class="bar-track"><div class="bar-fill" style="width:29.7%;background:var(--accent5)"></div></div><span class="bar-val">$5.2M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Rental / Lease</span><div class="bar-track"><div class="bar-fill" style="width:29.7%;background:var(--accent4)"></div></div><span class="bar-val">$5.2M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Misc & Interest</span><div class="bar-track"><div class="bar-fill" style="width:5.7%;background:var(--text3)"></div></div><span class="bar-val">$1.1M</span></div>
+        <div class="bar-row bar-divider"><span class="bar-lbl" style="color:var(--danger)">Returns on Sale (−)</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--danger)"></div></div><span class="bar-val" style="color:var(--danger)">−$55.1M</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Overhead Distribution — $61.4M</div>
+        <div class="bar-row"><span class="bar-lbl">Total Compensation</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--danger)"></div></div><span class="bar-val">$34.6M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Property Expenses</span><div class="bar-track"><div class="bar-fill" style="width:53%;background:var(--accent2)"></div></div><span class="bar-val">$18.4M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Insurance</span><div class="bar-track"><div class="bar-fill" style="width:15.9%;background:var(--accent4)"></div></div><span class="bar-val">$5.5M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Fees & Services</span><div class="bar-track"><div class="bar-fill" style="width:5.3%;background:var(--accent5)"></div></div><span class="bar-val">$1.8M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Employee Expenses</span><div class="bar-track"><div class="bar-fill" style="width:3%;background:var(--accent3)"></div></div><span class="bar-val">$1.0M</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPS: REVENUE -->
+  <div class="page" id="ops-rev">
+    <div class="kgrid">
+      <div class="kpi k-gold"><div class="kpi-label">F&B Revenue</div><div class="kpi-value">$17.5M</div><div class="kpi-sub">Food $7.5M · Bev $10.0M</div><span class="kpi-badge bs">46.6%</span></div>
+      <div class="kpi k-ok"><div class="kpi-label">Sports & Golf</div><div class="kpi-value">$8.5M</div><div class="kpi-sub">Golf $3.6M · Activities $2.9M</div><span class="kpi-badge bg">22.6%</span></div>
+      <div class="kpi"><div class="kpi-label">Retail</div><div class="kpi-value">$5.2M</div><div class="kpi-sub">Mercadillo + Marina Village</div><span class="kpi-badge bi">13.8%</span></div>
+      <div class="kpi"><div class="kpi-label">Rental / Lease</div><div class="kpi-value">$5.2M</div><div class="kpi-sub">Real estate leasing</div><span class="kpi-badge bi">13.9%</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue by Business Unit — Top Contributors</div>
+      <div class="chart-box" style="height:170px"><canvas id="ops-rev-chart"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">F&B Breakdown — $17.5M</div>
+        <div class="bar-row"><span class="bar-lbl">Administration</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent1)"></div></div><span class="bar-val">$8.5M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Mozza</span><div class="bar-track"><div class="bar-fill" style="width:66.5%;background:var(--accent3)"></div></div><span class="bar-val">$5.7M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Delphine</span><div class="bar-track"><div class="bar-fill" style="width:23.6%;background:var(--accent5)"></div></div><span class="bar-val">$2.0M</span></div>
+        <div class="bar-row"><span class="bar-lbl">CP Club Admin</span><div class="bar-track"><div class="bar-fill" style="width:6%;background:var(--accent4)"></div></div><span class="bar-val">$508K</span></div>
+        <div class="bar-row"><span class="bar-lbl">Casena + Chiki</span><div class="bar-track"><div class="bar-fill" style="width:9.5%;background:var(--accent2)"></div></div><span class="bar-val">$800K</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Golf Revenue — $4.1M of Sports Total</div>
+        <div class="mc"><span class="ml">Greens Fees</span><span class="mv gold">$2.9M</span></div>
+        <div class="mc"><span class="ml">Golf Equipment Rental</span><span class="mv">$513K</span></div>
+        <div class="mc"><span class="ml">Golf Cart Rental</span><span class="mv">$229K</span></div>
+        <div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border)">
+          <div class="card-title" style="margin-bottom:8px">Retail Breakdown — $5.2M</div>
+          <div class="mc"><span class="ml">Mercadillo at FS</span><span class="mv gold">$3.5M</span></div>
+          <div class="mc"><span class="ml">CP Golf Club</span><span class="mv">$1.4M</span></div>
+          <div class="mc"><span class="ml">Casena</span><span class="mv">$191K</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPS: COSTS -->
+  <div class="page" id="ops-cost">
+    <div class="kgrid">
+      <div class="kpi k-neg"><div class="kpi-label">Total Compensation</div><div class="kpi-value">$34.6M</div><div class="kpi-sub">56.4% of overheads</div><span class="kpi-badge bd">Largest spend</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">Christmas Bonus + Bonuses</div><div class="kpi-value">$12.7M</div><div class="kpi-sub">Seasonal Dec concentration</div><span class="kpi-badge bw">Seasonal</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">Property Expenses</div><div class="kpi-value">$18.4M</div><div class="kpi-sub">Ops + Maint + Utilities</div><span class="kpi-badge bw">29.9%</span></div>
+      <div class="kpi"><div class="kpi-label">Insurance</div><div class="kpi-value">$5.5M</div><div class="kpi-sub">Property + Liability</div><span class="kpi-badge bi">8.9%</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Overhead Composition — $61.4M Total</div>
+      <div class="chart-box" style="height:160px"><canvas id="ops-overhead"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Compensation Breakdown — $34.6M</div>
+        <div class="bar-row"><span class="bar-lbl">Base Salaries</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent4)"></div></div><span class="bar-val">$17.6M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Christmas Bonus</span><div class="bar-track"><div class="bar-fill" style="width:43%;background:var(--accent1)"></div></div><span class="bar-val">$7.6M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Executive Bonuses</span><div class="bar-track"><div class="bar-fill" style="width:29%;background:var(--accent2)"></div></div><span class="bar-val">$5.1M</span></div>
+        <div class="bar-row"><span class="bar-lbl">IMSS + INFONAVIT + SAR</span><div class="bar-track"><div class="bar-fill" style="width:21.4%;background:var(--accent5)"></div></div><span class="bar-val">$3.7M</span></div>
+        <div class="bar-row bar-divider"><span class="bar-lbl" style="color:var(--ok)">Severance Credit (−)</span><div class="bar-track"><div class="bar-fill" style="width:9%;background:var(--ok)"></div></div><span class="bar-val pos">−$1.6M</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Notable Standalone Expenses</div>
+        <div class="mc"><span class="ml">Events — Sales & Marketing BU</span><span class="mv" style="color:var(--warn)">$3.1M</span></div>
+        <div class="mc"><span class="ml">Golf Course Maintenance</span><span class="mv">$1.7M</span></div>
+        <div class="mc"><span class="ml">Guest Amenities (Administration)</span><span class="mv">$1.8M</span></div>
+        <div class="mc"><span class="ml">Operation Supplies</span><span class="mv">$2.5M</span></div>
+        <div class="mc"><span class="ml">Consulting Services</span><span class="mv" style="color:var(--warn)">$1.1M</span></div>
+        <div class="mc"><span class="ml">Property Insurance</span><span class="mv">$3.9M</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OPS: BU -->
+  <div class="page" id="ops-bu">
+    <div class="card">
+      <div class="card-title">Net Income by Business Unit — Dec 2025</div>
+      <div class="chart-box" style="height:210px"><canvas id="ops-bu-chart"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Business Unit Performance Summary</div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Business Unit</th><th class="dr">Revenue</th><th class="dr">COGS</th><th class="dr">Overheads</th><th class="dr">Op. Profit</th><th class="dr">Net Income</th><th class="dr">Op. Margin</th></tr></thead>
+        <tbody>
+          <tr><td>Administration</td><td class="dr">$13.4M</td><td class="dr">$4.7M</td><td class="dr">$26.3M</td><td class="dr neg">−$11.8M</td><td class="dr neg">−$6.5M</td><td class="dr neg">−88%</td></tr>
+          <tr><td>CP Golf Club</td><td class="dr">$5.6M</td><td class="dr">$2.1M</td><td class="dr">$10.2M</td><td class="dr neg">−$6.6M</td><td class="dr neg">−$6.4M</td><td class="dr neg">−117%</td></tr>
+          <tr><td>Mozza</td><td class="dr">$5.8M</td><td class="dr">$1.5M</td><td class="dr">$7.0M</td><td class="dr neg">−$2.7M</td><td class="dr neg">−$2.6M</td><td class="dr neg">−46%</td></tr>
+          <tr><td>Finance</td><td class="dr neg">−$55.1M</td><td class="dr">$0</td><td class="dr">$1.8M</td><td class="dr neg">−$56.9M</td><td class="dr neg">−$62.3M</td><td class="dr neg">N/A</td></tr>
+          <tr><td>Delphine</td><td class="dr">$2.3M</td><td class="dr">$621K</td><td class="dr">$4.0M</td><td class="dr neg">−$2.4M</td><td class="dr neg">−$2.4M</td><td class="dr neg">−104%</td></tr>
+          <tr><td>CP Beach Club</td><td class="dr">$0</td><td class="dr">$0</td><td class="dr">$2.8M</td><td class="dr neg">−$2.8M</td><td class="dr neg">−$2.8M</td><td class="dr neg">N/A</td></tr>
+          <tr><td>Comm. Development</td><td class="dr">$0</td><td class="dr">$0</td><td class="dr">$1.4M</td><td class="dr neg">−$1.4M</td><td class="dr neg">−$1.4M</td><td class="dr neg">N/A</td></tr>
+          <tr><td>Sales & Marketing</td><td class="dr">$0</td><td class="dr">$1.1M</td><td class="dr">$1.9M</td><td class="dr neg">−$3.1M</td><td class="dr neg">−$1.2M</td><td class="dr neg">N/A</td></tr>
+          <tr><td>Chiki</td><td class="dr">$696K</td><td class="dr">$178K</td><td class="dr">$865K</td><td class="dr neg">−$347K</td><td class="dr neg">−$346K</td><td class="dr neg">−50%</td></tr>
+          <tr><td>Casena</td><td class="dr">$320K</td><td class="dr">$306K</td><td class="dr">$379K</td><td class="dr neg">−$365K</td><td class="dr neg">−$365K</td><td class="dr neg">−114%</td></tr>
+          <tr><td style="color:var(--ok);font-weight:700">Mercadillo at FS ★</td><td class="dr gold">$3.5M</td><td class="dr">$2.6M</td><td class="dr">$763K</td><td class="dr pos">+$94K</td><td class="dr pos">+$4.7K</td><td class="dr pos">2.7%</td></tr>
+          <tr class="tr-total"><td>TOTAL</td><td class="dr neg">−$17.5M</td><td class="dr">$13.1M</td><td class="dr">$61.4M</td><td class="dr neg">−$92.0M</td><td class="dr neg">−$95.2M</td><td class="dr neg">—</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- OPS: ALERTS -->
+  <div class="page" id="ops-alerts">
+    <div class="alert alert-d"><span class="alert-icon">●</span><div><strong>$55.1M Returns on Sale in Finance BU:</strong> Account 490 wipes out all operational revenue. Gross revenue goes from +$37.6M to net −$17.5M. This single entry must be audited — could be credit notes, revenue reversals, or a Dec closing adjustment. Impact = 146% of gross operational revenue.</div></div>
+    <div class="alert alert-d"><span class="alert-icon">●</span><div><strong>Overhead/Revenue Ratio = 163%:</strong> For every $1.00 of gross revenue, the company spends $1.63 in overheads alone — before COGS. The operating model does not cover fixed costs at current revenue levels. Scale or cost reduction is structurally necessary.</div></div>
+    <div class="alert alert-d"><span class="alert-icon">●</span><div><strong>Finance BU Net Income −$62.3M:</strong> Combines −$55.1M returns + −$23.1M in Other Financial Expense, partially offset by $14.7M unrealized instrument gains. This single BU drives 65% of total group loss.</div></div>
+    <div class="alert alert-w"><span class="alert-icon">◆</span><div><strong>S&M Events $3.1M with $0 Revenue:</strong> Sales & Marketing BU records $3.1M in events expense with zero direct revenue contribution. ROI tracking and revenue attribution for these events must be implemented immediately.</div></div>
+    <div class="alert alert-w"><span class="alert-icon">◆</span><div><strong>Christmas Bonus = $7.6M (43.5% of base salary):</strong> December is heavily distorted by seasonal comp ($7.6M aguinaldo + $5.1M bonuses = $12.7M variable comp vs. $17.6M annualized base). Normalize for run-rate analysis by excluding Dec one-time items.</div></div>
+    <div class="alert alert-i"><span class="alert-icon">◈</span><div><strong>Only Profitable BU: Mercadillo at FS (+$4.7K net):</strong> One of 16 BUs is operationally profitable. The low-cost retail model (high volume, lean overhead) is the only one covering its costs. Consider whether this model can be replicated or expanded.</div></div>
+    <div class="card" style="margin-top:4px">
+      <div class="card-title">Executive Action Items</div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Priority</th><th>Area</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill bd">Critical</span></td><td>Finance BU</td><td>Audit $55.1M Returns — classify as accounting reversal, credit note, or error</td></tr>
+          <tr><td><span class="pill bd">Critical</span></td><td>Cost Structure</td><td>163% overhead ratio requires headcount review by BU; identify cost duplication in Administration</td></tr>
+          <tr><td><span class="pill bd">High</span></td><td>CP Golf Club</td><td>Revenue $5.6M vs. total spend $12.3M — evaluate operational viability or restructure model</td></tr>
+          <tr><td><span class="pill bw">Medium</span></td><td>S&M Events</td><td>Implement ROI tracking per event — $3.1M spend with zero attributed revenue</td></tr>
+          <tr><td><span class="pill bg">Opportunity</span></td><td>Mercadillo at FS</td><td>Only profitable BU — analyze scalability of lean retail model across other venues</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div><!-- /rep-ops -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════════
+     REPORT 3 — DLR CONSOLIDATED P&L (714)
+     ══════════════════════════════════════════════════════════════════════ -->
+<div class="report" id="rep-dlr">
+  <div class="page-nav">
+    <button class="pn-btn active" onclick="switchPage('dlr','ov',this)">P&L Summary</button>
+    <button class="pn-btn" onclick="switchPage('dlr','rev',this)">Revenue</button>
+    <button class="pn-btn" onclick="switchPage('dlr','cost',this)">Costs & Expenses</button>
+    <button class="pn-btn" onclick="switchPage('dlr','fin',this)">Financial Activity</button>
+    <button class="pn-btn" onclick="switchPage('dlr','alerts',this)">Alerts & Risk</button>
+  </div>
+
+  <!-- DLR: OVERVIEW -->
+  <div class="page active" id="dlr-ov">
+    <div class="kgrid">
+      <div class="kpi k-gold"><div class="kpi-label">Net Sales</div><div class="kpi-value">$293.5M</div><div class="kpi-sub">Total recognized revenue</div><span class="kpi-badge bs">Total</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Cost of Sales</div><div class="kpi-value">$738.8M</div><div class="kpi-sub">252% of net sales</div><span class="kpi-badge bd">Critical</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Gross Profit</div><div class="kpi-value">−$445.3M</div><div class="kpi-sub">Gross margin: −152%</div><span class="kpi-badge bd">Deficit</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Overheads</div><div class="kpi-value">$449.5M</div><div class="kpi-sub">153% of net sales</div><span class="kpi-badge bd">Very High</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Operating Profit</div><div class="kpi-value">−$894.9M</div><div class="kpi-sub">Total operating loss</div><span class="kpi-badge bd">Loss</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Net Income</div><div class="kpi-value">−$488.3M</div><div class="kpi-sub">After financial activity</div><span class="kpi-badge bd">Net Loss</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">P&L Waterfall — DLR Consolidated (USD Millions)</div>
+      <div class="chart-box" style="height:165px"><canvas id="dlr-wf"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Revenue Composition — $293.5M</div>
+        <div class="bar-row"><span class="bar-lbl">Real Estate (net)</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent1)"></div></div><span class="bar-val">$194.0M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Club Memberships</span><div class="bar-track"><div class="bar-fill" style="width:44%;background:var(--accent5)"></div></div><span class="bar-val">$85.6M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Bank Interest</span><div class="bar-track"><div class="bar-fill" style="width:4.4%;background:var(--accent3)"></div></div><span class="bar-val">$8.6M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Marina Operations</span><div class="bar-track"><div class="bar-fill" style="width:1.6%;background:var(--accent4)"></div></div><span class="bar-val">$3.2M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Misc & Lease</span><div class="bar-track"><div class="bar-fill" style="width:1.5%;background:var(--text3)"></div></div><span class="bar-val">$3.0M</span></div>
+        <div class="bar-row bar-divider"><span class="bar-lbl" style="color:var(--danger)">Returns (−)</span><div class="bar-track"><div class="bar-fill" style="width:0.5%;background:var(--danger)"></div></div><span class="bar-val" style="color:var(--danger)">−$1.0M</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Cost Structure — $1.19B Total</div>
+        <div class="bar-row"><span class="bar-lbl">RE COGS (Home/Condo/Lot)</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--danger)"></div></div><span class="bar-val">$736.7M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Non-Creditable VAT</span><div class="bar-track"><div class="bar-fill" style="width:25.8%;background:var(--accent2)"></div></div><span class="bar-val">$190.1M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Asset Mgmt Fee</span><div class="bar-track"><div class="bar-fill" style="width:15.5%;background:var(--warn)"></div></div><span class="bar-val">$113.9M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Sales & Marketing</span><div class="bar-track"><div class="bar-fill" style="width:6.9%;background:var(--accent5)"></div></div><span class="bar-val">$50.7M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Compensation</span><div class="bar-track"><div class="bar-fill" style="width:4.4%;background:var(--accent4)"></div></div><span class="bar-val">$32.0M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Property Related</span><div class="bar-track"><div class="bar-fill" style="width:3.5%;background:var(--accent3)"></div></div><span class="bar-val">$25.5M</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Consolidated P&L Bridge</div>
+      <div class="mc"><span class="ml">Operations Revenue (Marina + Other)</span><span class="mv">$3.3M</span></div>
+      <div class="mc"><span class="ml">Real Estate Revenue (Condo + Lot)</span><span class="mv">$194.0M</span></div>
+      <div class="mc"><span class="ml">Club Membership Dues</span><span class="mv">$85.6M</span></div>
+      <div class="mc"><span class="ml">Interest + Misc</span><span class="mv">$11.6M</span></div>
+      <div class="mc"><span class="ml">Returns on Sale</span><span class="mv neg">−$1.0M</span></div>
+      <div class="mc" style="border-top:1px solid var(--border2);margin-top:4px;padding-top:8px"><span class="ml" style="font-weight:700">Net Sales</span><span class="mv gold">$293.5M</span></div>
+      <div class="mc"><span class="ml">Real Estate COGS</span><span class="mv neg">−$736.7M</span></div>
+      <div class="mc"><span class="ml">Branding Cost</span><span class="mv neg">−$69.7M</span></div>
+      <div class="mc"><span class="ml">Operations Cost</span><span class="mv neg">−$2.1M</span></div>
+      <div class="mc" style="border-top:1px solid var(--border2);margin-top:4px;padding-top:8px"><span class="ml" style="font-weight:700">Gross Profit</span><span class="mv neg">−$445.3M</span></div>
+      <div class="mc"><span class="ml">Total Overheads</span><span class="mv neg">−$449.5M</span></div>
+      <div class="mc" style="border-top:1px solid var(--border2);margin-top:4px;padding-top:8px"><span class="ml" style="font-weight:700">Operating Loss</span><span class="mv neg">−$894.9M</span></div>
+      <div class="mc"><span class="ml">Other Financial Activity (net)</span><span class="mv pos">+$406.6M</span></div>
+      <div class="mc" style="border-top:1px solid var(--border2);margin-top:6px;padding-top:8px"><span class="ml" style="font-weight:700;font-size:14px">Net Income</span><span class="mv neg" style="font-size:17px">−$488.3M</span></div>
+    </div>
+  </div>
+
+  <!-- DLR: REVENUE -->
+  <div class="page" id="dlr-rev">
+    <div class="kgrid">
+      <div class="kpi k-gold"><div class="kpi-label">Condo Revenue</div><div class="kpi-value">$179.4M</div><div class="kpi-sub">61.1% of net sales</div><span class="kpi-badge bs">Primary</span></div>
+      <div class="kpi k-gold"><div class="kpi-label">Lot Revenue</div><div class="kpi-value">$129.5M</div><div class="kpi-sub">44.1% of net sales</div><span class="kpi-badge bs">Land</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">Construction Adj.</div><div class="kpi-value">−$114.9M</div><div class="kpi-sub">Revenue offset / reversal</div><span class="kpi-badge bw">Adjustment</span></div>
+      <div class="kpi k-gold"><div class="kpi-label">Club Memberships</div><div class="kpi-value">$85.6M</div><div class="kpi-sub">29.2% of net sales</div><span class="kpi-badge bg">High Margin</span></div>
+      <div class="kpi k-ok"><div class="kpi-label">Bank Interest</div><div class="kpi-value">$8.6M</div><div class="kpi-sub">Treasury yield on cash</div><span class="kpi-badge bg">Passive</span></div>
+      <div class="kpi"><div class="kpi-label">Marina Revenue</div><div class="kpi-value">$3.2M</div><div class="kpi-sub">Charter + Slip + Dry Dock</div><span class="kpi-badge bi">Operational</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Revenue Donut — Composition</div>
+      <div class="chart-box" style="height:160px"><canvas id="dlr-rev-chart"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Real Estate Revenue — $194.0M Net</div>
+        <div class="mc"><span class="ml">Condo Revenue</span><span class="mv gold">$179.4M</span></div>
+        <div class="mc"><span class="ml">Lot Revenue</span><span class="mv gold">$129.5M</span></div>
+        <div class="mc"><span class="ml">Construction Revenue (offset)</span><span class="mv neg">−$114.9M</span></div>
+        <div class="mc" style="border-top:1px solid var(--border2);margin-top:4px;padding-top:8px"><span class="ml" style="font-weight:700">RE Net</span><span class="mv gold">$194.0M</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Marina Revenue — $3.2M Detail</div>
+        <div class="mc"><span class="ml">Charter Revenue</span><span class="mv">$1.9M</span></div>
+        <div class="mc"><span class="ml">Recovery — Other</span><span class="mv">$606K</span></div>
+        <div class="mc"><span class="ml">Slip Rental</span><span class="mv">$580K</span></div>
+        <div class="mc"><span class="ml">Dry Dock</span><span class="mv">$43K</span></div>
+        <div class="mc"><span class="ml">Recovery Utilities + Ramp</span><span class="mv">$58K</span></div>
+        <div class="mc" style="font-size:11px;margin-top:4px;padding-top:6px;border-top:1px solid var(--border)"><span class="ml" style="color:var(--text3)">Marina % of Total Sales</span><span class="mv" style="font-size:11px">1.1%</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DLR: COSTS -->
+  <div class="page" id="dlr-cost">
+    <div class="kgrid">
+      <div class="kpi k-neg"><div class="kpi-label">RE COGS</div><div class="kpi-value">$736.7M</div><div class="kpi-sub">vs RE Revenue $194M</div><span class="kpi-badge bd">379% ratio</span></div>
+      <div class="kpi k-neg"><div class="kpi-label">Non-Creditable VAT</div><div class="kpi-value">$190.1M</div><div class="kpi-sub">64.8% of net sales</div><span class="kpi-badge bd">Optimize</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">Asset Mgmt Fee</div><div class="kpi-value">$113.9M</div><div class="kpi-sub">38.8% of net sales</div><span class="kpi-badge bd">Review</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">Sales & Marketing</div><div class="kpi-value">$50.7M</div><div class="kpi-sub">Resort Credits $32.2M</div><span class="kpi-badge bw">17.3%</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Overhead Categories — $449.5M</div>
+      <div class="chart-box" style="height:170px"><canvas id="dlr-overhead"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">RE COGS — Breakdown $736.7M</div>
+        <div class="bar-row"><span class="bar-lbl">Home Cost</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--danger)"></div></div><span class="bar-val">$400.0M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Condo Cost</span><div class="bar-track"><div class="bar-fill" style="width:51.9%;background:var(--accent2)"></div></div><span class="bar-val">$207.8M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Branding Cost</span><div class="bar-track"><div class="bar-fill" style="width:17.4%;background:var(--accent5)"></div></div><span class="bar-val">$69.7M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Construction Cost</span><div class="bar-track"><div class="bar-fill" style="width:9.8%;background:var(--accent1)"></div></div><span class="bar-val">$39.1M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Lot Cost</span><div class="bar-track"><div class="bar-fill" style="width:5%;background:var(--accent4)"></div></div><span class="bar-val">$20.1M</span></div>
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--danger)">COGS/RE Revenue: 379% — Developer timing mismatch</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Sales & Marketing — $50.7M</div>
+        <div class="bar-row"><span class="bar-lbl">Resort Credits</span><div class="bar-track"><div class="bar-fill" style="width:100%;background:var(--accent5)"></div></div><span class="bar-val">$32.2M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Onsite Events</span><div class="bar-track"><div class="bar-fill" style="width:28%;background:var(--accent4)"></div></div><span class="bar-val">$9.0M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Marketing Materials</span><div class="bar-track"><div class="bar-fill" style="width:4.9%;background:var(--accent3)"></div></div><span class="bar-val">$1.6M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Digital Marketing</span><div class="bar-track"><div class="bar-fill" style="width:3.6%;background:var(--accent1)"></div></div><span class="bar-val">$1.1M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Ad Agency</span><div class="bar-track"><div class="bar-fill" style="width:3.2%;background:var(--accent2)"></div></div><span class="bar-val">$1.0M</span></div>
+        <div class="bar-row"><span class="bar-lbl">Sales Gallery + Commissions</span><div class="bar-track"><div class="bar-fill" style="width:5.4%;background:var(--text3)"></div></div><span class="bar-val">$1.7M</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DLR: FINANCIAL -->
+  <div class="page" id="dlr-fin">
+    <div class="kgrid">
+      <div class="kpi k-ok"><div class="kpi-label">Interest Income (net)</div><div class="kpi-value">+$33.3M</div><div class="kpi-sub">In favor of company</div><span class="kpi-badge bg">Positive</span></div>
+      <div class="kpi k-ok"><div class="kpi-label">FX Gains (realized)</div><div class="kpi-value">$55.6M</div><div class="kpi-sub">USD/MXN realization</div><span class="kpi-badge bg">FX Benefit</span></div>
+      <div class="kpi k-warn"><div class="kpi-label">IC Financial (gross)</div><div class="kpi-value">$5,131M</div><div class="kpi-sub">Offsets with $4,987M expense</div><span class="kpi-badge bw">Gross only</span></div>
+      <div class="kpi k-ok"><div class="kpi-label">Unrealized Gain</div><div class="kpi-value">$115.2M</div><div class="kpi-sub">Financial instruments</div><span class="kpi-badge bw">Non-cash</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Financial Activity Bridge — Components of +$406.6M Offset</div>
+      <div class="chart-box" style="height:170px"><canvas id="dlr-fin-chart"></canvas></div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-title">Intercompany Financial Flows</div>
+        <div class="mc"><span class="ml">Other Financial Revenue (8638-001)</span><span class="mv pos">+$5,131.9M</span></div>
+        <div class="mc"><span class="ml">Other Financial Expense (8638-002)</span><span class="mv neg">−$4,986.7M</span></div>
+        <div class="mc" style="border-top:1px solid var(--border2);margin-top:4px;padding-top:8px"><span class="ml" style="font-weight:700">Net IC Financial</span><span class="mv pos">+$145.2M</span></div>
+        <div style="margin-top:8px;font-size:11px;color:var(--text3);line-height:1.5">$10.1B in gross flows net to $145M — likely cash pooling / treasury centralization mechanism. Requires confirmation from accounting.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Bridge: Operating → Net Income</div>
+        <div class="mc"><span class="ml">Operating Loss</span><span class="mv neg">−$894.9M</span></div>
+        <div class="mc"><span class="ml">Interest (in company's favor)</span><span class="mv pos">+$33.3M</span></div>
+        <div class="mc"><span class="ml">FX Realized</span><span class="mv pos">+$55.6M</span></div>
+        <div class="mc"><span class="ml">IC Net (8638)</span><span class="mv pos">+$145.2M</span></div>
+        <div class="mc"><span class="ml">Unrealized Gain (instruments)</span><span class="mv pos">+$115.2M</span></div>
+        <div class="mc"><span class="ml">Subsidiaries Net</span><span class="mv pos">+$59.8M</span></div>
+        <div class="mc"><span class="ml">Unrealized Matching (8639-998)</span><span class="mv pos">+$85.2M</span></div>
+        <div class="mc"><span class="ml">Realized G/L (8621-003)</span><span class="mv neg">−$21.0M</span></div>
+        <div class="mc" style="border-top:1px solid var(--border2);margin-top:4px;padding-top:8px"><span class="ml" style="font-weight:700">Total Financial (mitigant)</span><span class="mv pos">+$406.6M</span></div>
+        <div class="mc" style="margin-top:4px"><span class="ml" style="font-weight:700;font-size:14px">Net Income</span><span class="mv neg" style="font-size:16px">−$488.3M</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DLR: ALERTS -->
+  <div class="page" id="dlr-alerts">
+    <div class="alert alert-d"><span class="alert-icon">●</span><div><strong>RE COGS = 379% of RE Revenue:</strong> Construction costs ($736.7M) are nearly 4× recognized revenue ($194M). This is a developer timing mismatch — costs recognized at delivery, revenue deferred. The income statement reflects more unit deliveries than revenue recognitions in this period. Reconcile with actual units delivered vs. completion percentage method.</div></div>
+    <div class="alert alert-d"><span class="alert-icon">●</span><div><strong>Non-Creditable VAT $190.1M (64.8% of sales):</strong> The second largest overhead item. In mixed-use Mexican real estate (residential exempt + commercial taxable), partial IVA recovery creates large non-creditable balances. Structural tax optimization could significantly reduce this item. Recommend a specialist transfer pricing and tax structure review.</div></div>
+    <div class="alert alert-d"><span class="alert-icon">●</span><div><strong>Asset Management Fee $113.9M = 38.8% of sales:</strong> This fee (6411-001) is the 3rd largest individual cost. If paid to a related party, it requires arm's-length transfer pricing documentation. If paid externally, the rate is far above market benchmarks (industry: 1–2% of AUM). Requires justification and potential renegotiation.</div></div>
+    <div class="alert alert-w"><span class="alert-icon">◆</span><div><strong>Resort Credits $32.2M = 10.4% implicit discount:</strong> Account 6511-003 Customer Experience — Resort Credits reduces effective unit pricing significantly. On $308.9M in condo/lot revenue, $32.2M in credits = 10.4% price concession. Review incentive structure vs. pricing strategy.</div></div>
+    <div class="alert alert-w"><span class="alert-icon">◆</span><div><strong>Bonuses ($12.2M) exceed Base Salary ($11.5M) in December:</strong> Combined with Christmas bonus ($5.0M), variable comp ($17.2M) is 149% of base salary cost. Likely distorted by December seasonality, but the incentive plan design should be reviewed against performance benchmarks.</div></div>
+    <div class="alert alert-i"><span class="alert-icon">◈</span><div><strong>Bank Interest Revenue $8.6M — positive treasury signal:</strong> $8.6M in interest income confirms substantial cash balances generating yield. Consistent with $549M in cash on the balance sheet. Indicates sound short-term liquidity management.</div></div>
+    <div class="alert alert-i"><span class="alert-icon">◈</span><div><strong>FX Realized Gain $55.6M — structural benefit:</strong> Operations in MXN with USD reporting creates natural FX gains during peso depreciation periods. This is a structural advantage given the Costa Palmas USD-denominated revenue base. Monitor hedge position for volatility risk.</div></div>
+    <div class="card" style="margin-top:4px">
+      <div class="card-title">Executive Action Items</div>
+      <div class="tbl-wrap"><table>
+        <thead><tr><th>Priority</th><th>Area</th><th>Recommended Action</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill bd">Critical</span></td><td>Non-Creditable VAT</td><td>Audit $190.1M — review mixed-use activity structure; explore IVA acreditamiento optimization</td></tr>
+          <tr><td><span class="pill bd">Critical</span></td><td>RE COGS / Revenue</td><td>Reconcile unit deliveries vs. revenue recognition — confirm 379% ratio is timing, not error</td></tr>
+          <tr><td><span class="pill bd">High</span></td><td>Asset Mgmt Fee</td><td>Document $113.9M fee — benchmark vs. market; TP study if related party</td></tr>
+          <tr><td><span class="pill bw">Medium</span></td><td>Resort Credits</td><td>Analyze $32.2M credits ROI vs. price list — redesign buyer incentive structure</td></tr>
+          <tr><td><span class="pill bw">Medium</span></td><td>Compensation</td><td>Separate Dec seasonality from run-rate; review bonus plan design vs. company performance</td></tr>
+          <tr><td><span class="pill bi">Analysis</span></td><td>IC Financial</td><td>Confirm $10.1B gross IC flows are properly eliminated in consolidation; document cash pooling structure</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div><!-- /rep-dlr -->
+
+
+<script>
+/* ── PALETTE ─────────────────────────────────────────────────────────── */
+const P = {
+  sand1:'#e8d8be', sand2:'#c8a46e', sand3:'#a0682a',
+  a1:'#a0682a', a2:'#6b4c2a', a3:'#3d7a50', a4:'#2e7090', a5:'#6a5090',
+  danger:'#b83a42', warn:'#a86820', ok:'#3d7a50',
+  bg3:'#ffffff', bg4:'#f4f1ec',
+  text2:'#4a4438', text3:'#8a7f6e',
+};
+const gc = 'rgba(107,76,42,0.07)';
+
+const co = (colors) => ({
+  responsive:true, maintainAspectRatio:false,
+  plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#1c1a17',titleColor:'#f5ede0',bodyColor:'#c8a46e',borderColor:'#3a2c1c',borderWidth:1,padding:8,cornerRadius:6} },
+  scales:{
+    x:{ticks:{color:P.text3,font:{size:10}},grid:{display:false}},
+    y:{ticks:{color:P.text3,font:{size:10},callback:v=>v+'M'},grid:{color:gc}}
+  }
+});
+
+const fmtM = v => (v>=0?'+':'')+v.toFixed(1)+'M';
+
+/* ── BALANCE SHEET WATERFALL ─────────────────────────────────────────── */
+new Chart('bs-wf',{ type:'bar', data:{
+  labels:['Current Assets','Fixed Assets','IC Investments','WIP','Deferred Tax','Current Liab.','LT Liabilities','Net Equity'],
+  datasets:[{data:[3.0,2.5,3.6,7.9,1.5,-11.1,-1.8,5.6],
+    backgroundColor:[P.a4,P.a3,P.a5,P.a1,P.text3,P.danger,P.a2,P.ok],
+    borderRadius:4,borderSkipped:false}]
+}, options:{...co(),...{plugins:{legend:{display:false},tooltip:{backgroundColor:'#1c1a17',titleColor:'#f5ede0',bodyColor:'#c8a46e',borderColor:'#3a2c1c',borderWidth:1,padding:8,cornerRadius:6,callbacks:{label:c=>fmtM(c.raw)+'B USD'}}}}}});
+
+/* ── OPS WATERFALL ──────────────────────────────────────────────────── */
+new Chart('ops-wf',{ type:'bar', data:{
+  labels:['Gross Rev.','Returns','COGS','Gross Profit','Overheads','Op. Profit','Financial','Net Income'],
+  datasets:[{data:[37.6,-55.1,-13.1,-30.7,-61.4,-92.0,-3.2,-95.2],
+    backgroundColor:[P.a1,P.danger,P.a2,P.danger,P.warn,P.danger,P.text3,P.danger],
+    borderRadius:4,borderSkipped:false}]
+}, options:co()});
+
+/* ── OPS REVENUE BY BU ──────────────────────────────────────────────── */
+new Chart('ops-rev-chart',{ type:'bar', data:{
+  labels:['Administration','Mozza','CP Golf Club','Mercadillo','Delphine','Chiki','CP Club','Casena'],
+  datasets:[
+    {label:'Revenue',data:[13.4,5.8,5.6,3.5,2.3,0.70,0.57,0.32],backgroundColor:P.a1,borderRadius:3},
+    {label:'COGS',data:[-4.7,-1.5,-2.1,-2.6,-0.62,-0.18,0,-0.31],backgroundColor:P.a2,borderRadius:3},
+    {label:'Overheads',data:[-26.3,-7.0,-10.2,-0.76,-4.0,-0.86,-2.8,-0.38],backgroundColor:P.danger,borderRadius:3}
+  ]
+}, options:{...co(),...{plugins:{legend:{display:true,labels:{color:P.text2,font:{size:10},boxWidth:10,padding:10}},tooltip:{backgroundColor:'#1c1a17',titleColor:'#f5ede0',bodyColor:'#c8a46e',borderColor:'#3a2c1c',borderWidth:1,padding:8,cornerRadius:6,callbacks:{label:c=>c.dataset.label+': $'+Math.abs(c.raw).toFixed(1)+'M'}}},scales:{x:{ticks:{color:P.text3,font:{size:10},maxRotation:35},grid:{display:false}},y:{ticks:{color:P.text3,font:{size:10},callback:v=>v+'M'},grid:{color:gc}}}}}});
+
+/* ── OPS OVERHEAD DONUT ─────────────────────────────────────────────── */
+new Chart('ops-overhead',{ type:'doughnut', data:{
+  labels:['Compensation $34.6M','Property $18.4M','Insurance $5.5M','Fees $1.8M','Employees $1.0M'],
+  datasets:[{data:[34.6,18.4,5.5,1.8,1.0],
+    backgroundColor:[P.danger,P.a1,P.a4,P.a5,P.a3],borderWidth:0,hoverOffset:8}]
+}, options:{responsive:true,maintainAspectRatio:false,cutout:'62%',plugins:{legend:{position:'right',labels:{color:P.text2,font:{size:10},boxWidth:10,padding:10}},tooltip:{backgroundColor:'#1c1a17',titleColor:'#f5ede0',bodyColor:'#c8a46e',borderColor:'#3a2c1c',borderWidth:1,padding:8,cornerRadius:6}}}});
+
+/* ── OPS BU NET INCOME ──────────────────────────────────────────────── */
+new Chart('ops-bu-chart',{ type:'bar', data:{
+  labels:['Finance','Admin','CP Golf','CP Beach','Mozza','Delphine','Comm Dev','S&M','Chiki','Casena','No BU','Mercadillo ★'],
+  datasets:[{data:[-62.3,-6.5,-6.4,-2.8,-2.6,-2.4,-1.4,-1.2,-0.35,-0.37,-4.99,0.005],
+    backgroundColor:[-62.3,-6.5,-6.4,-2.8,-2.6,-2.4,-1.4,-1.2,-0.35,-0.37,-4.99,0.005].map(v=>v>=0?P.ok:P.danger),
+    borderRadius:3,borderSkipped:false}]
+}, options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1c1a17',titleColor:'#f5ede0',bodyColor:'#c8a46e',borderColor:'#3a2c1c',borderWidth:1,padding:8,cornerRadius:6,callbacks:{label:c=>'$'+c.raw.toFixed(2)+'M'}}},scales:{x:{ticks:{color:P.text3,font:{size:10},callback:v=>v+'M'},grid:{color:gc}},y:{ticks:{color:P.text2,font:{size:10}}}}}});
+
+/* ── DLR WATERFALL ──────────────────────────────────────────────────── */
+new Chart('dlr-wf',{ type:'bar', data:{
+  labels:['Net Sales','RE COGS','Op Cost','Gross Profit','Overheads','Op. Loss','Financial','Net Income'],
+  datasets:[{data:[293.5,-736.7,-2.1,-445.3,-449.5,-894.9,406.6,-488.3],
+    backgroundColor:[P.a1,P.danger,P.a2,P.danger,P.warn,P.danger,P.ok,P.danger],
+    borderRadius:4,borderSkipped:false}]
+}, options:co()});
+
+/* ── DLR REVENUE DONUT ──────────────────────────────────────────────── */
+new Chart('dlr-rev-chart',{ type:'doughnut', data:{
+  labels:['RE Net $194M','Club Memberships $85.6M','Bank Interest $8.6M','Marina $3.2M','Misc & Lease $3M'],
+  datasets:[{data:[194.0,85.6,8.6,3.2,3.0],
+    backgroundColor:[P.a1,P.a5,P.a3,P.a4,P.text3],borderWidth:0,hoverOffset:8}]
+}, options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{color:P.text2,font:{size:10},boxWidth:10,padding:10}},tooltip:{backgroundColor:'#1c1a17',titleColor:'#f5ede0',bodyColor:'#c8a46e',borderColor:'#3a2c1c',borderWidth:1,padding:8,cornerRadius:6,callbacks:{label:c=>c.label+': $'+c.raw+'M'}}}}});
+
+/* ── DLR OVERHEAD BAR ───────────────────────────────────────────────── */
+new Chart('dlr-overhead',{ type:'bar', data:{
+  labels:['Non-Cred. VAT','Asset Mgmt Fee','Sales & Mktg','Compensation','Prop Related','Empl Related','Insurance','Depreciation'],
+  datasets:[{data:[190.1,113.9,50.7,32.0,25.5,9.5,5.9,5.6],
+    backgroundColor:[P.danger,P.warn,P.a5,P.a1,P.a2,P.a4,P.a3,P.text3],borderRadius:4}]
+}, options:{...co(),...{plugins:{legend:{display:false},tooltip:{backgroundColor:'#1c1a17',titleColor:'#f5ede0',bodyColor:'#c8a46e',borderColor:'#3a2c1c',borderWidth:1,padding:8,cornerRadius:6,callbacks:{label:c=>'$'+c.raw.toFixed(1)+'M'}}},scales:{x:{ticks:{color:P.text3,font:{size:10},maxRotation:35},grid:{display:false}},y:{ticks:{color:P.text3,font:{size:10},callback:v=>v+'M'},grid:{color:gc}}}}}});
+
+/* ── DLR FINANCIAL BRIDGE ───────────────────────────────────────────── */
+new Chart('dlr-fin-chart',{ type:'bar', data:{
+  labels:['Interest','FX Real.','IC Net','Unrealized','Subsidiaries','Unreal Match','G/L Realized'],
+  datasets:[{data:[33.3,55.6,145.2,115.2,59.8,85.2,-21.0],
+    backgroundColor:[P.ok,P.a3,P.a1,P.a4,P.a5,P.a2,P.danger],borderRadius:4,borderSkipped:false}]
+}, options:{...co(),...{plugins:{legend:{display:false},tooltip:{backgroundColor:'#1c1a17',titleColor:'#f5ede0',bodyColor:'#c8a46e',borderColor:'#3a2c1c',borderWidth:1,padding:8,cornerRadius:6,callbacks:{label:c=>fmtM(c.raw)+'M'}}}}}});
+
+/* ── NAVIGATION ─────────────────────────────────────────────────────── */
+function switchReport(id, btn) {
+  document.querySelectorAll('.report').forEach(r => r.classList.remove('active'));
+  document.querySelectorAll('.rn-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('rep-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+function switchPage(report, page, btn) {
+  const rep = document.getElementById('rep-'+report);
+  rep.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  rep.querySelectorAll('.pn-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(report+'-'+page).classList.add('active');
+  btn.classList.add('active');
+}
+</script>
+</div><!-- /letter-wrap -->
+</body>
+</html>
